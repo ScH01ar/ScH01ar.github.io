@@ -21,20 +21,20 @@ The static site is written to `dist/`. Preview it with `npm run dev` or `npm run
 
 Merging the static tree into `main` is what updates the live site. Leave Pages on **Deploy from a branch → main → / (root)**.
 
-From this branch, after `npm run build`:
-
 ```bash
+npm run build
+cp -a dist /tmp/rook1ey-dist
 git fetch origin main
 git checkout -b refresh-site origin/main
 git rm -rf .
-cp -a dist/. .
+cp -a /tmp/rook1ey-dist/. .
 git add -A
 git status   # root should be the static site, including .nojekyll
 git commit -m "Refresh static site"
 git push -u origin refresh-site
 ```
 
-Open a pull request from that branch into `main`. Copy only `dist/` (including the `.nojekyll` dotfile). Source files such as `src/` and `package.json` stay on `astro`.
+Open a pull request from that branch into `main`. Copy only the build output (including the `.nojekyll` dotfile). Source files such as `src/` and `package.json` stay on `astro`.
 
 There is no custom domain. Do not add a `CNAME`.
 
