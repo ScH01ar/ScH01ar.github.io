@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<BaseLayout title="Notes" description="Technical notes by ROOK1EY.">
+  <div class="shell page-shell">
+    <header class="page-head">
+      <h1>Notes</h1>
+      <p>Short technical notes.</p>
+    </header>
+    {
+      notes.length === 0 ? (
+        <p class="empty-notes">No notes yet.</p>
+      ) : (
+        <ul class="index-list note-list">
+          {notes.map((note) => (
+            <li>
+              <a href={`/notes/${note.id}`}>
+                <span class="note-title">{note.data.title}</span>
+                <time class="note-date" datetime={note.data.pubDate.toISOString()}>
+                  {note.data.pubDate.toISOString().slice(0, 10)}
+                </time>
+                <span class="note-desc">{note.data.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</BaseLayout>

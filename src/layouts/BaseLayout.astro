@@ -1,0 +1,112 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { getCollection } from 'astro:content';
+import CommandPalette from '../components/CommandPalette.astro';
+import { jumps, projects } from '../data/site';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '../styles/switzer.css';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  bare?: boolean;
+}
+
+const {
+  title = 'ROOK1EY',
+  description = 'Personal homepage of ROOK1EY / yyabcd — crypto, CTF, and building things.',
+  bare = false,
+} = Astro.props;
+const fullTitle = title === 'ROOK1EY' ? 'ROOK1EY' : `${title} · ROOK1EY`;
+
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const visibleJumps = notes.length > 0 ? jumps : jumps.filter((item) => item.title !== 'Notes');
+
+const searchItems = [
+  ...visibleJumps.map((item) => ({
+    group: 'Jump' as const,
+    title: item.title,
+    hint: item.hint,
+    url: item.url,
+    external: 'external' in item ? Boolean(item.external) : false,
+  })),
+  ...projects.map((item) => ({
+    group: 'Projects' as const,
+    title: item.name,
+    hint: item.lang,
+    url: item.url,
+    external: true,
+    keywords: item.desc,
+  })),
+  ...notes.map((note) => ({
+    group: 'Notes' as const,
+    title: note.data.title,
+    hint: note.data.pubDate.toISOString().slice(0, 10),
+    url: `/notes/${note.id}`,
+    keywords: [note.data.description, ...note.data.tags].join(' '),
+  })),
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <ClientRouter />
+    <title>{fullTitle}</title>
+  </head>
+  <body class={bare ? 'bare' : ''}>
+    {
+      !bare && (
+        <header class="topbar">
+          <div class="shell topbar-inner">
+            <a class="wordmark" href="/">
+              ROOK<span class="sig">1</span>EY
+            </a>
+            <nav class="topbar-nav" aria-label="Primary">
+              <a href="/#about">About</a>
+              <a href="/#publications">Publications</a>
+              <a href="/#projects">Projects</a>
+              {notes.length > 0 && <a href="/notes">Notes</a>}
+            </nav>
+            <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="Open search">
+              <span class="cmdk-trigger-label">Search</span>
+              <kbd class="cmdk-keys" data-cmdk-keys>⌘K</kbd>
+            </button>
+          </div>
+        </header>
+      )
+    }
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <span>© {new Date().getFullYear()} ROOK<span class="sig">1</span>EY</span>
+        <button class="footer-search" type="button" data-cmdk-open>
+          Press <kbd data-cmdk-keys>⌘K</kbd> to search
+        </button>
+      </div>
+    </footer>
+    <CommandPalette items={searchItems} />
+    <script is:inline>
+      (function () {
+        var isMac = /Mac|iPhone|iPad/.test(navigator.platform) || /Mac OS X/.test(navigator.userAgent);
+        var label = isMac ? '⌘K' : 'Ctrl+K';
+        document.querySelectorAll('[data-cmdk-keys]').forEach(function (el) {
+          el.textContent = label;
+        });
+      })();
+    </script>
+  </body>
+</html>

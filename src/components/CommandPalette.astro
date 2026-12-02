@@ -1,0 +1,269 @@
+---
+import TrafficLights from './TrafficLights.astro';
+
+export interface SearchItem {
+  group: 'Jump' | 'Projects' | 'Notes';
+  title: string;
+  hint?: string;
+  url: string;
+  external?: boolean;
+  keywords?: string;
+}
+
+interface Props {
+  items: SearchItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="cmdk" data-cmdk hidden>
+  <div class="cmdk-backdrop" data-cmdk-close tabindex="-1"></div>
+  <div
+    class="cmdk-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cmdk-title"
+  >
+    <div class="term-titlebar cmdk-titlebar">
+      <TrafficLights />
+      <span class="term-title">Search</span>
+    </div>
+    <h2 id="cmdk-title" class="visually-hidden">Command palette</h2>
+    <div class="cmdk-input-row">
+      <input
+        class="cmdk-input"
+        type="search"
+        data-cmdk-input
+        placeholder="Search notes, projects, pages…"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-controls="cmdk-results"
+        aria-autocomplete="list"
+      />
+      <kbd class="cmdk-esc" data-cmdk-close>esc</kbd>
+    </div>
+    <div class="cmdk-results" id="cmdk-results" data-cmdk-results role="listbox"></div>
+    <p class="cmdk-empty" data-cmdk-empty hidden>No matches.</p>
+    <div class="cmdk-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+      <span><kbd>↵</kbd> to open</span>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" data-cmdk-index set:html={JSON.stringify(items)}></script>
+
+<script>
+  type Item = {
+    group: string;
+    title: string;
+    hint?: string;
+    url: string;
+    external?: boolean;
+    keywords?: string;
+  };
+
+  const w = window as Window & { __rookCmdk?: boolean };
+
+  const readItems = (): Item[] => {
+    const indexEl = document.querySelector<HTMLScriptElement>('[data-cmdk-index]');
+    if (!indexEl) return [];
+    try {
+      return JSON.parse(indexEl.textContent || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const ui = () => ({
+    root: document.querySelector<HTMLElement>('[data-cmdk]'),
+    input: document.querySelector<HTMLInputElement>('[data-cmdk-input]'),
+    results: document.querySelector<HTMLElement>('[data-cmdk-results]'),
+    empty: document.querySelector<HTMLElement>('[data-cmdk-empty]'),
+  });
+
+  let items: Item[] = readItems();
+  let visible: Item[] = items;
+  let active = 0;
+
+  const isOpen = () => {
+    const { root } = ui();
+    return Boolean(root && !root.hasAttribute('hidden'));
+  };
+
+  const filter = (query: string) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) => {
+      const hay = [item.group, item.title, item.hint, item.keywords]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  };
+
+  const syncActive = (scroll = false) => {
+    const { results } = ui();
+    if (!results) return;
+    results.querySelectorAll<HTMLElement>('.cmdk-item').forEach((node, index) => {
+      const on = index === active;
+      node.classList.toggle('is-active', on);
+      node.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && scroll) node.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  const render = (list: Item[]) => {
+    const { results, empty } = ui();
+    if (!results || !empty) return;
+    visible = list;
+    if (active >= visible.length) active = Math.max(0, visible.length - 1);
+    results.innerHTML = '';
+
+    if (visible.length === 0) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+
+    let lastGroup = '';
+    visible.forEach((item, index) => {
+      if (item.group !== lastGroup) {
+        lastGroup = item.group;
+        const head = document.createElement('div');
+        head.className = 'cmdk-group';
+        head.textContent = item.group;
+        results.appendChild(head);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmdk-item' + (index === active ? ' is-active' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', index === active ? 'true' : 'false');
+      btn.dataset.index = String(index);
+      const title = document.createElement('span');
+      title.className = 'cmdk-item-title';
+      title.textContent = item.title;
+      const hint = document.createElement('span');
+      hint.className = 'cmdk-item-hint';
+      hint.textContent = item.hint || '';
+      btn.append(title, hint);
+      results.appendChild(btn);
+    });
+    syncActive(true);
+  };
+
+  const close = () => {
+    const { root, input } = ui();
+    if (!root) return;
+    root.setAttribute('hidden', '');
+    document.body.classList.remove('cmdk-open');
+    if (input) input.value = '';
+    active = 0;
+    render(items);
+  };
+
+  const open = () => {
+    items = readItems();
+    const { root, input } = ui();
+    if (!root || !input) return;
+    root.removeAttribute('hidden');
+    document.body.classList.add('cmdk-open');
+    render(filter(input.value));
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+  };
+
+  const go = (item: Item) => {
+    close();
+    if (item.external) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    window.location.href = item.url;
+  };
+
+  if (!w.__rookCmdk) {
+    w.__rookCmdk = true;
+
+    document.addEventListener('keydown', (event) => {
+      const key = event.key.toLowerCase();
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+        event.preventDefault();
+        isOpen() ? close() : open();
+        return;
+      }
+      if (!isOpen()) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (visible.length) {
+          active = (active + 1) % visible.length;
+          syncActive(true);
+        }
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (visible.length) {
+          active = (active - 1 + visible.length) % visible.length;
+          syncActive(true);
+        }
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (visible[active]) go(visible[active]);
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      const { input } = ui();
+      if (!input || event.target !== input) return;
+      active = 0;
+      render(filter(input.value));
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-cmdk-open]')) {
+        event.preventDefault();
+        open();
+        return;
+      }
+      if (target.closest('[data-cmdk-close]')) {
+        close();
+        return;
+      }
+      const item = target.closest('.cmdk-item') as HTMLElement | null;
+      if (item?.dataset.index) {
+        const next = visible[Number(item.dataset.index)];
+        if (next) go(next);
+      }
+    });
+
+    document.addEventListener('mousemove', (event) => {
+      const target = event.target as HTMLElement | null;
+      const item = target?.closest('.cmdk-item') as HTMLElement | null;
+      if (!item || !isOpen()) return;
+      const index = Number(item.dataset.index);
+      if (!Number.isNaN(index) && active !== index) {
+        active = index;
+        syncActive();
+      }
+    });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('cmdk') === '1') open();
+</script>

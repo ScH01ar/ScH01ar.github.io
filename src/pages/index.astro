@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TrafficLights from '../components/TrafficLights.astro';
+import { projects } from '../data/site';
+
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<BaseLayout>
+  <div class="shell home">
+    <header class="hero">
+      <h1 class="hero-name">
+        <a class="wordmark wordmark-lg" href="/">
+          ROOK<span class="sig">1</span>EY
+        </a>
+      </h1>
+      <p class="aka">/ yyabcd</p>
+      <p class="motto">Do it a hundred percent.</p>
+      <nav class="hero-links" aria-label="Links">
+        <a href="https://github.com/ScH01ar" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="mailto:r20k1ey@gmail.com">Email</a>
+      </nav>
+    </header>
+
+    <div class="main-col">
+      <section class="section" id="about">
+        <h2 class="section-label">About</h2>
+        <div class="term-window" role="figure" aria-label="About">
+          <div class="term-titlebar">
+            <TrafficLights />
+          </div>
+          <div class="term-body">
+            <p class="term-line"><span class="term-ps">%</span> <span class="term-cmd">cat</span></p>
+            <div class="prose-block">
+              <p>
+                Hi, I'm <span class="term-name">yy</span> — ROOK<span class="sig">1</span>EY online, GitHub <code>ScH01ar</code>.
+                I'm a master's student at the University of Science and Technology of China (<span class="term-num">2025–present</span>).
+              </p>
+              <p>
+                I was captain of <span class="term-name">Scr1w</span>, and I'm a member of <span class="term-name">W&amp;M</span>.
+                Day to day I work on <span class="term-kw">macOS</span>, often with <s>Raycast</s> <span class="term-str">Tinycast</span>.
+              </p>
+            </div>
+            <p class="term-line term-line-end"><span class="term-ps">%</span><span class="term-caret" aria-hidden="true"></span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="publications">
+        <h2 class="section-label">Publications</h2>
+        <article class="pub-artifact">
+          <a class="pub-figure" href="https://arxiv.org/abs/2609.33711" target="_blank" rel="noreferrer">
+            <img
+              src="/papers/duoopd-fig2.png"
+              alt="Figure 2 from DuoOPD: student outcomes set direction; joint outcomes select teacher use"
+            />
+          </a>
+          <div class="pub-body">
+            <a class="pub-title" href="https://arxiv.org/abs/2609.33711" target="_blank" rel="noreferrer">
+              DuoOPD: Learning from Joint Teacher–Student Outcomes for Multi-Task On-Policy Distillation
+            </a>
+            <p class="pub-venue">
+              <a href="https://arxiv.org/abs/2609.33711" target="_blank" rel="noreferrer">
+                arXiv:2609.33711
+              </a>
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <section class="section" id="projects">
+        <h2 class="section-label">Projects</h2>
+        <ul class="index-list project-list">
+          {
+            projects.map((p) => (
+              <li>
+                <a href={p.url} target="_blank" rel="noreferrer">
+                  <span class="row-primary">
+                    <span class="project-name">{p.name}</span>
+                    <span class="project-lang">{p.lang}</span>
+                  </span>
+                  <span class="project-desc">{p.desc}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      {
+        notes.length > 0 && (
+          <section class="section" id="notes">
+            <h2 class="section-label">Notes</h2>
+            <ul class="index-list note-list">
+              {notes.slice(0, 5).map((note) => (
+                <li>
+                  <a href={`/notes/${note.id}`}>
+                    <span class="note-title">{note.data.title}</span>
+                    <time class="note-date" datetime={note.data.pubDate.toISOString()}>
+                      {note.data.pubDate.toISOString().slice(0, 10)}
+                    </time>
+                    <span class="note-desc">{note.data.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="section-foot"><a href="/notes">All notes →</a></p>
+          </section>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>
