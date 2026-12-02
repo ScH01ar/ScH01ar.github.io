@@ -1,0 +1,29 @@
+---
+import redirects from '../data/legacy-redirects.json';
+
+export function getStaticPaths() {
+  return redirects.map((item) => ({
+    params: { legacy: item.from },
+    props: { to: item.to, title: item.title },
+  }));
+}
+
+const { to, title } = Astro.props;
+const encodedTo = encodeURI(to);
+const canonical = new URL(encodedTo, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <meta http-equiv="refresh" content={`0; url=${encodedTo}`} />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <p><a href={encodedTo}>{title}</a></p>
+  </body>
+</html>
