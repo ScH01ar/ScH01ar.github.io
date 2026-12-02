@@ -874,7 +874,7 @@ body.bare main {
   text-underline-offset: 0.18em;
 }
 
-.article h1 {
+.article > h1 {
   margin: 0 0 0.7rem;
   font-family: var(--title);
   font-size: clamp(1.85rem, 3.2vw, 2.25rem);
@@ -914,14 +914,71 @@ body.bare main {
   font-size: 1.1875rem;
   line-height: 1.5;
   letter-spacing: -0.016em;
+  overflow-wrap: anywhere;
 }
 
-.article-body :is(h2, h3) {
+.article-body :is(h1, h2, h3, h4) {
   font-family: var(--title);
   font-weight: 550;
   letter-spacing: -0.03em;
-  margin-top: 2.25rem;
+  margin: 2.25rem 0 0.75rem;
   color: var(--text);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.article-body h1 {
+  font-size: 1.5rem;
+}
+
+.article-body h2 {
+  font-size: 1.35rem;
+}
+
+.article-body h3 {
+  font-size: 1.2rem;
+}
+
+.article-body h4 {
+  font-size: 1.05rem;
+}
+
+.article-body :is(ul, ol) {
+  margin: 0.75rem 0 1rem;
+  padding-left: 1.35rem;
+}
+
+.article-body li + li {
+  margin-top: 0.35rem;
+}
+
+.article-body blockquote {
+  margin: 1.25rem 0;
+  padding: 0.1rem 0 0.1rem 1rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.article-body blockquote p {
+  color: inherit;
+}
+
+.article-body img {
+  margin: 1.25rem 0;
+  border-radius: 12px;
+}
+
+.article-body .katex,
+.article-body .katex-display {
+  color: var(--text);
+  overflow-wrap: normal;
+}
+
+.article-body .katex-display {
+  margin: 1.1rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.15rem;
 }
 
 .article-body p,
@@ -951,6 +1008,7 @@ body.bare main {
   border-radius: 16px;
   border: 0;
   overflow-x: auto;
+  overflow-wrap: normal;
   font-family: var(--mono);
   font-size: 0.9rem;
   letter-spacing: 0;

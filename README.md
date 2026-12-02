@@ -38,8 +38,8 @@ Open a pull request from that branch into `main`. Copy only the build output (in
 
 There is no custom domain. Do not add a `CNAME`.
 
-Old Hexo URLs under `/2022`, `/2023`, and `/2024` are not part of this site. They remain in git history and return 404 once `main` is replaced.
+Old Hexo post URLs under `/2022`, `/2023`, and `/2024` are HTML redirect pages (meta refresh, canonical, and a link) to `/notes/<slug>`. They are part of the static build. The old homepage, `/archives`, tag pages, and the Fluid theme are not.
 
 ## Notes
 
-Add Markdown files under `src/content/notes/`. With no notes, the Notes link stays off the nav and the homepage.
+Add Markdown files under `src/content/notes/`. With no notes, the Notes link stays off the nav and the homepage. Notes brought over from the old Hexo site live in that collection; `src/data/legacy-redirects.json` is the old path for each one.
